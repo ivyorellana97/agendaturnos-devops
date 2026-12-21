@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgendaTurnos | Solicitud de horas médicas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="contenedor">
+      <h1>AgendaTurnos</h1>
+      <p>Red de centros de atención ambulatoria</p>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <section class="aviso">
+      <strong>Sitio de demostración.</strong> Toda la información es ficticia y el formulario no envía datos.
+    </section>
+
+    <section id="estado" class="tarjeta">
+      <h2>Estado del servicio</h2>
+      <p><span class="punto"></span> Servicio operativo</p>
+      <p class="detalle">Versión publicada: 1.0.0 · Entorno: desarrollo (simulado)</p>
+      <p class="detalle">Ruta de verificación: <a href="verificacion.html">verificacion.html</a></p>
+    </section>
+
+    <section id="especialidades" class="tarjeta">
+      <h2>Especialidades</h2>
+      <ul class="lista">
+        <li>Medicina general</li>
+        <li>Pediatría</li>
+        <li>Ginecología</li>
+        <li>Traumatología</li>
+        <li>Dermatología</li>
+        <li>Oftalmología</li>
+      </ul>
+    </section>
+
+    <section id="horarios" class="tarjeta">
+      <h2>Horarios disponibles (simulados)</h2>
+      <table>
+        <thead>
+          <tr><th>Especialidad</th><th>Centro</th><th>Día</th><th>Hora</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Medicina general</td><td>Centro Norte</td><td>Lunes</td><td>09:00</td></tr>
+          <tr><td>Pediatría</td><td>Centro Sur</td><td>Lunes</td><td>11:30</td></tr>
+          <tr><td>Ginecología</td><td>Centro Norte</td><td>Martes</td><td>10:15</td></tr>
+          <tr><td>Traumatología</td><td>Centro Oriente</td><td>Miércoles</td><td>15:00</td></tr>
+          <tr><td>Dermatología</td><td>Centro Sur</td><td>Jueves</td><td>16:45</td></tr>
+          <tr><td>Oftalmología</td><td>Centro Oriente</td><td>Viernes</td><td>08:30</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="solicitud" class="tarjeta">
+      <h2>Solicitud de hora</h2>
+      <p class="detalle">Formulario de demostración: no envía ni guarda información.</p>
+      <form onsubmit="return false;">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" type="text" placeholder="Ej.: Paciente Demo">
+
+        <label for="especialidad">Especialidad</label>
+        <select id="especialidad">
+          <option>Medicina general</option>
+          <option>Pediatría</option>
+          <option>Ginecología</option>
+          <option>Traumatología</option>
+          <option>Dermatología</option>
+          <option>Oftalmología</option>
+        </select>
+
+        <label for="fecha">Fecha preferida</label>
+        <input id="fecha" type="date">
+
+        <button type="submit" disabled>Solicitar hora (no disponible en demo)</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p>AgendaTurnos · Proyecto académico DevOps · Datos ficticios</p>
+  </footer>
+</body>
+</html>
