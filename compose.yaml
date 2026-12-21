@@ -1,0 +1,26 @@
+services:
+  web:
+    build: .
+    image: agendaturnos-web:1.0.0
+    container_name: agendaturnos-web
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      TZ: ${TZ:-America/Santiago}
+    # Mismo criterio que el HEALTHCHECK del Dockerfile
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/verificacion.html"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    # Límites para interpretar el consumo en docker stats
+    mem_limit: 128m
+    cpus: "0.50"
+    # Rotación de logs para que no crezcan sin control
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
