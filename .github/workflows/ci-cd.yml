@@ -1,0 +1,175 @@
+# Pipeline CI/CD de AgendaTurnos
+# Flujo: build (construye la imagen) -> test (prueba el contenedor) -> deploy (despliegue simulado en desarrollo)
+name: CI/CD AgendaTurnos
+
+# Disparadores:
+# - pull_request hacia main: valida el cambio antes de fusionarlo (corre build y test, no deploy).
+# - push a main: corresponde a un cambio ya aprobado y fusionado (corre build, test y deploy).
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Permisos mínimos: el workflow solo necesita leer el repositorio.
+permissions:
+  contents: read
+
+# Si llegan dos ejecuciones de la misma rama, se cancela la anterior
+# para no mezclar resultados ni desplegar dos veces a la vez.
+concurrency:
+  group: agendaturnos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_NAME: agendaturnos-web
+
+jobs:
+  # ---------------------------------------------------------------
+  # JOB 1: BUILD
+  # Revisa que existan los archivos del sitio, valida compose.yaml
+  # y construye la imagen Docker. Si algo falla aquí, no se prueba
+  # ni se despliega nada.
+  # ---------------------------------------------------------------
+  build:
+    name: Build - construcción de la imagen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener el código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar archivos obligatorios del sitio
+        run: |
+          for archivo in src/index.html src/styles.css src/verificacion.html Dockerfile compose.yaml; do
+            test -f "$archivo" || { echo "Falta el archivo $archivo"; exit 1; }
+            echo "OK: $archivo"
+          done
+
+      - name: Validar la configuración de Docker Compose
+        run: docker compose config --quiet && echo "compose.yaml es válido"
+
+      - name: Construir la imagen Docker (etiquetada con el commit)
+        run: docker build -t $IMAGE_NAME:${{ github.sha }} .
+
+      - name: Guardar la imagen para el job de pruebas
+        run: docker save $IMAGE_NAME:${{ github.sha }} -o imagen.tar
+
+      - name: Publicar la imagen como artefacto temporal
+        uses: actions/upload-artifact@v4
+        with:
+          name: imagen-agendaturnos
+          path: imagen.tar
+          retention-days: 1
+
+  # ---------------------------------------------------------------
+  # JOB 2: TEST
+  # Depende de build (needs). Levanta la misma imagen construida y
+  # comprueba el contenido de la página principal, la ruta
+  # verificacion.html y que una ruta inexistente devuelva 404.
+  # ---------------------------------------------------------------
+  test:
+    name: Test - pruebas del contenido y de verificacion.html
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Descargar la imagen construida en el job build
+        uses: actions/download-artifact@v4
+        with:
+          name: imagen-agendaturnos
+
+      - name: Cargar la imagen en Docker
+        run: docker load -i imagen.tar
+
+      - name: Iniciar un contenedor de prueba
+        run: docker run -d --name prueba -p 8080:80 $IMAGE_NAME:${{ github.sha }}
+
+      - name: Esperar a que el servicio responda (máximo 10 intentos)
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fs http://localhost:8080/verificacion.html > /dev/null; then
+              echo "Servicio disponible en el intento $i"; exit 0
+            fi
+            sleep 2
+          done
+          echo "El servicio no respondió"; docker logs prueba; exit 1
+
+      - name: Comprobar el contenido de la página principal
+        run: |
+          pagina=$(curl -fs http://localhost:8080/)
+          for texto in "AgendaTurnos" "Especialidades" "Horarios disponibles" "Solicitud de hora" "Estado del servicio"; do
+            echo "$pagina" | grep -q "$texto" || { echo "No se encontró: $texto"; exit 1; }
+            echo "OK: contiene '$texto'"
+          done
+
+      - name: Comprobar la ruta verificacion.html
+        run: |
+          codigo=$(curl -s -o respuesta.html -w "%{http_code}" http://localhost:8080/verificacion.html)
+          echo "Código HTTP: $codigo"
+          test "$codigo" = "200"
+          grep -q "ESTADO: OK" respuesta.html && echo "verificacion.html informa ESTADO: OK"
+
+      - name: Comprobar que una ruta inexistente devuelve 404
+        run: |
+          codigo=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/ruta-inexistente)
+          echo "Código HTTP: $codigo"
+          test "$codigo" = "404"
+
+      - name: Mostrar logs del contenedor de prueba
+        if: always()
+        run: docker logs prueba
+
+      - name: Eliminar el contenedor de prueba
+        if: always()
+        run: docker rm -f prueba
+
+  # ---------------------------------------------------------------
+  # JOB 3: DEPLOY (simulado en entorno de desarrollo)
+  # Condiciones:
+  # - needs: test -> solo corre si las pruebas terminaron bien.
+  # - if -> solo en un push a main (en un pull request se omite).
+  # Levanta el servicio con Docker Compose dentro del runner,
+  # revisa su estado, consulta verificacion.html, guarda evidencias
+  # y siempre deja el entorno limpio al final.
+  # ---------------------------------------------------------------
+  deploy:
+    name: Deploy - despliegue simulado en desarrollo
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: development
+    steps:
+      - name: Obtener el código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Levantar el servicio con Docker Compose y esperar el healthcheck
+        run: docker compose up -d --build --wait
+
+      - name: Revisar el estado del servicio
+        run: docker compose ps
+
+      - name: Consultar http://localhost:8080/verificacion.html
+        run: |
+          curl -fs http://localhost:8080/verificacion.html | tee verificacion-deploy.html
+          grep -q "ESTADO: OK" verificacion-deploy.html && echo "Despliegue verificado"
+
+      - name: Guardar evidencias (estado, logs y métricas)
+        if: always()
+        run: |
+          mkdir -p evidencias
+          docker compose ps > evidencias/compose-ps.txt
+          docker compose logs --no-color web > evidencias/logs.txt 2>&1
+          docker stats --no-stream > evidencias/stats.txt
+
+      - name: Publicar evidencias del despliegue
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-deploy-${{ github.run_number }}
+          path: evidencias/
+          retention-days: 14
+
+      - name: Detener y eliminar los contenedores
+        if: always()
+        run: |
+          docker compose down
+          docker compose ps
