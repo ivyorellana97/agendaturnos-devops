@@ -1,0 +1,110 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f2f6f8;
+  color: #23313a;
+}
+
+.contenedor {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.encabezado {
+  background: #0d6e74;
+  color: #ffffff;
+  padding: 20px 0;
+}
+
+.encabezado h1 {
+  margin: 0;
+}
+
+.encabezado p {
+  margin: 4px 0 0;
+}
+
+.aviso {
+  margin: 20px 0;
+  padding: 12px 16px;
+  background: #fff6d6;
+  border-left: 4px solid #e0a800;
+}
+
+.tarjeta {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.tarjeta h2 {
+  margin-top: 0;
+  color: #0d6e74;
+}
+
+.detalle {
+  color: #5b6b74;
+  font-size: 0.95em;
+}
+
+.punto {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #2e9b4f;
+  margin-right: 6px;
+}
+
+.lista {
+  columns: 2;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid #dde4e8;
+}
+
+th {
+  background: #e6f1f2;
+}
+
+form {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+}
+
+input,
+select,
+button {
+  padding: 8px;
+  font-size: 1em;
+}
+
+button {
+  background: #9aa8ae;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+}
+
+.pie {
+  text-align: center;
+  color: #5b6b74;
+  padding: 16px 0 24px;
+}
